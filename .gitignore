@@ -1,0 +1,11 @@
+HauntedHunterAndroid/build/
+HauntedHunterAndroid/.gradle/
+*.keystore
+*.jks
+*.p12
+*.key
+*.pem
+.env
+__pycache__/
+*.class
+*.apk
