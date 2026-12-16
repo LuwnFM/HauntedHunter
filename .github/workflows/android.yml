@@ -70,7 +70,11 @@ jobs:
           echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_ENV"
       - name: Build and verify signed APK
         working-directory: HauntedHunterAndroid
-        run: bash build.sh
+        run: |
+          set -euo pipefail
+          # ECJ avoids javac's LambdaMetafactory error with Android SDK stubs.
+          curl --fail --location --retry 3 https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o "$RUNNER_TEMP/ecj.jar"
+          ECJ_JAR="$RUNNER_TEMP/ecj.jar" bash build.sh
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
         with:
