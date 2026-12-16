@@ -54,17 +54,24 @@ jobs:
           SIGNING_ALIAS: ${{ secrets.HAUNTED_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          if [[ "${{ github.event_name }}" != "pull_request" && -n "$SIGNING_KEYSTORE_BASE64" && -n "$SIGNING_PASSWORD" ]]; then
+          umask 077
+          if [[ "${{ github.event_name }}" != "pull_request" ]]; then
+            if [[ -z "$SIGNING_KEYSTORE_BASE64" || -z "$SIGNING_PASSWORD" ]]; then
+              echo "::error::Permanent APK signing secrets are missing; refusing to publish an incompatible APK."
+              exit 1
+            fi
             printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/haunted.keystore"
             echo "KEYSTORE=$RUNNER_TEMP/haunted.keystore" >> "$GITHUB_ENV"
             echo "KEYSTORE_PASS=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
             echo "KEY_ALIAS=${SIGNING_ALIAS:-haunted}" >> "$GITHUB_ENV"
+            echo "ARTIFACT_NAME=HauntedHunter-Android-APK" >> "$GITHUB_ENV"
           else
             echo "::warning::Using an ephemeral signing key: this APK cannot upgrade a previous build signed with a different key."
             keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$RUNNER_TEMP/debug.p12" -alias haunted -keyalg RSA -keysize 3072 -validity 365 -dname "CN=HauntedHunter CI Debug" -storepass "ci-debug-12345" -keypass "ci-debug-12345"
             echo "KEYSTORE=$RUNNER_TEMP/debug.p12" >> "$GITHUB_ENV"
             echo "KEYSTORE_PASS=ci-debug-12345" >> "$GITHUB_ENV"
             echo "KEY_ALIAS=haunted" >> "$GITHUB_ENV"
+            echo "ARTIFACT_NAME=HauntedHunter-PR-Debug-APK" >> "$GITHUB_ENV"
           fi
           echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-34/android.jar" >> "$GITHUB_ENV"
           echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_ENV"
@@ -75,10 +82,20 @@ jobs:
           # Keep the JDK lambda API visible to javac; D8 desugars the bytecode.
           sed -i 's/-bootclasspath/-classpath/g' build.sh
           bash build.sh
+          if [[ "${{ github.event_name }}" != "pull_request" ]]; then
+            expected="09aee65fb57a3bce522400cb81608b65dd03e4f61eb9f58d4a1ccc75ac5a1987"
+            for apk in build/HauntedHunter-*.apk; do
+              "$BUILD_TOOLS/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/apk-cert.txt"
+              grep -Fxi "Signer #1 certificate SHA-256 digest: $expected" "$RUNNER_TEMP/apk-cert.txt"
+            done
+          fi
+      - name: Cleanup signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/haunted.keystore" "$RUNNER_TEMP/debug.p12"
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HauntedHunter-Android-APK
+          name: ${{ env.ARTIFACT_NAME }}
           path: HauntedHunterAndroid/build/HauntedHunter-*.apk
           if-no-files-found: error
           retention-days: 30
