@@ -99,9 +99,38 @@ jobs:
           path: HauntedHunterAndroid/build/HauntedHunter-*.apk
           if-no-files-found: error
           retention-days: 30
-      - name: Publish GitHub release on tags
+      - name: Stage verified APK for release
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(HauntedHunterAndroid/build/HauntedHunter-*.apk)
+          if (( ${#apks[@]} != 1 )); then
+            echo "::error::Expected exactly one verified APK."
+            exit 1
+          fi
+          mkdir -p release
+          cp "${apks[0]}" release/HauntedHunter.apk
+      - name: Publish latest automatic build
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: HauntedHunter Android build #${{ github.run_number }}
+          body: |
+            Verified APK signed with the permanent HauntedHunter certificate.
+            Commit: ${{ github.sha }}
+            Download HauntedHunter.apk directly from Assets.
+          files: release/HauntedHunter.apk
+          fail_on_unmatched_files: true
+          make_latest: true
+      - name: Publish GitHub release on version tags
         if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
-          files: HauntedHunterAndroid/build/HauntedHunter-*.apk
+          files: release/HauntedHunter.apk
+          fail_on_unmatched_files: true
           generate_release_notes: true
+          make_latest: true

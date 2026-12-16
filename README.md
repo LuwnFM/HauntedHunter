@@ -4,7 +4,7 @@ Android-приложение для поиска объявлений о физ�
 
 ## Автосборка APK
 
-Файл [Android APK](.github/workflows/android.yml) запускается при каждом push в main, вручную (Actions → Android APK → Run workflow) и при теге v*. После успешной сборки скачайте **HauntedHunter-Android-APK** в разделе Artifacts нужного запуска. Теги v* также создают GitHub Release с APK.
+Файл [Android APK](.github/workflows/android.yml) запускается при каждом push в main, вручную (Actions → Android APK → Run workflow) и при теге v*. После каждого успешного запуска на main готовый подписанный APK публикуется в [Releases](https://github.com/LuwnFM/HauntedHunter/releases), без ZIP-архива. **[Скачать актуальный HauntedHunter.apk](https://github.com/LuwnFM/HauntedHunter/releases/latest/download/HauntedHunter.apk)**. Автоматические сборки используют теги `android-build-N`, а теги `v*` создают отдельные версионные релизы. PR-сборки не публикуются в Releases.
 
 Исходный архив `HauntedHunter-0.3.0-source.zip` уже находится в репозитории. Автосборка распаковывает каталог `HauntedHunterAndroid/` и запускает тесты. Также поддерживаются распакованные исходники в этом каталоге.
 
