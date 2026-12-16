@@ -72,9 +72,9 @@ jobs:
         working-directory: HauntedHunterAndroid
         run: |
           set -euo pipefail
-          # ECJ avoids javac's LambdaMetafactory error with Android SDK stubs.
-          curl --fail --location --retry 3 https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o "$RUNNER_TEMP/ecj.jar"
-          ECJ_JAR="$RUNNER_TEMP/ecj.jar" bash build.sh
+          # Keep the JDK lambda API visible to javac; D8 desugars the bytecode.
+          sed -i 's/-bootclasspath/-classpath/g' build.sh
+          bash build.sh
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
         with:
